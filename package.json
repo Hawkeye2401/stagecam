@@ -1,0 +1,44 @@
+{
+  "name": "stagecam",
+  "productName": "StageCam",
+  "version": "1.0.0",
+  "description": "Center Stage–style auto-framing face-tracking camera app for desktop and mobile",
+  "main": "desktop-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:dir": "electron-builder --win dir",
+    "serve": "python -m http.server 8090"
+  },
+  "devDependencies": {
+    "electron": "^35.7.5",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.stagecam.app",
+    "productName": "StageCam",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop-main.js",
+      "index.html",
+      "styles.css",
+      "app.js",
+      "sw.js",
+      "manifest.json",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/stagecam.ico",
+      "signAndEditExecutable": false
+    }
+  }
+}
