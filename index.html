@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>StageCam — Center Stage Camera</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="camera-shell">
+    <!-- Hidden raw high-res camera stream -->
+    <video id="raw-video" playsinline muted autoplay></video>
+
+    <!-- Main auto-framed virtual camera output -->
+    <canvas id="stage-canvas"></canvas>
+
+    <!-- Sensor Mini-Map PiP showing the full wide feed + moving crop window -->
+    <div id="pip-wrap" class="pip-wrap hidden">
+      <canvas id="pip-canvas" width="160" height="120"></canvas>
+      <span class="pip-label">WIDE</span>
+    </div>
+
+    <!-- Top Glass Bar -->
+    <header class="hud-top">
+      <div class="brand-chip">
+        <span id="status-dot" class="status-dot loading"></span>
+        <span id="status-text">Starting camera…</span>
+      </div>
+
+      <div id="rec-badge" class="rec-badge hidden">
+        <span class="rec-dot"></span>
+        <span id="rec-timer">00:00</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-pip" class="icon-chip active" title="Show wide sensor map">PiP</button>
+        <button id="btn-aspect" class="icon-chip" title="Change aspect ratio">9:16</button>
+        <button id="btn-settings" class="icon-chip" title="Tracking settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Start / Permission Overlay -->
+    <div id="start-overlay" class="start-overlay">
+      <div class="start-card">
+        <div class="start-icon">◎</div>
+        <h1>StageCam</h1>
+        <p>Center Stage–style auto-framing camera. Smoothly pans and zooms to follow your face — even zooms out automatically when a second person joins.</p>
+        <button id="btn-start" class="start-btn">Enable Camera</button>
+        <small>Runs 100% on-device. No video is ever uploaded.</small>
+      </div>
+    </div>
+
+    <!-- Settings Sheet -->
+    <div id="settings-sheet" class="settings-sheet hidden">
+      <div class="sheet-head">
+        <strong>Tracking Controls</strong>
+        <button id="btn-close-settings" class="sheet-close">×</button>
+      </div>
+
+      <label class="sheet-toggle">
+        <div>
+          <strong>Center Stage Auto-Frame</strong>
+          <small>Smoothly pan &amp; zoom onto detected faces</small>
+        </div>
+        <input type="checkbox" id="chk-track" checked class="switch" />
+      </label>
+
+      <label class="sheet-toggle">
+        <div>
+          <strong>Mirror front camera</strong>
+          <small>Flip selfie preview &amp; recording naturally</small>
+        </div>
+        <input type="checkbox" id="chk-mirror" checked class="switch" />
+      </label>
+
+      <label class="sheet-toggle">
+        <div>
+          <strong>Show face box on PiP</strong>
+          <small>Visualize detected faces &amp; active crop frame</small>
+        </div>
+        <input type="checkbox" id="chk-debug" checked class="switch" />
+      </label>
+
+      <div class="sheet-slider">
+        <div class="sl-head"><span>Framing Smoothness</span><span id="val-smooth">10%</span></div>
+        <input type="range" id="rng-smooth" min="3" max="35" value="10" />
+      </div>
+
+      <div class="sheet-slider">
+        <div class="sl-head"><span>Solo Zoom Target</span><span id="val-zoom">1.8×</span></div>
+        <input type="range" id="rng-zoom" min="110" max="280" value="180" />
+      </div>
+
+      <div class="sheet-slider">
+        <div class="sl-head"><span>Headroom Offset</span><span id="val-head">8%</span></div>
+        <input type="range" id="rng-head" min="0" max="22" value="8" />
+      </div>
+
+      <div class="sheet-slider">
+        <div class="sl-head"><span>Move Deadzone</span><span id="val-dead">3%</span></div>
+        <input type="range" id="rng-dead" min="0" max="12" value="3" />
+      </div>
+    </div>
+
+    <!-- Bottom Camera Controls -->
+    <footer class="hud-bottom">
+      <div class="meta-pill">
+        <span id="face-count">0 faces</span>
+        <span class="sep">·</span>
+        <span id="zoom-readout">1.0×</span>
+      </div>
+
+      <div class="shutter-row">
+        <button id="btn-snap" class="round-btn" title="Save Photo Snapshot">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+
+        <button id="btn-record" class="record-btn" title="Start / Stop Recording">
+          <span class="record-inner"></span>
+        </button>
+
+        <button id="btn-flip" class="round-btn" title="Switch Front / Rear Camera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-center-toggle" class="stage-pill active">
+        <span class="dot"></span>
+        <span id="stage-label">Center Stage ON</span>
+      </button>
+    </footer>
+
+    <!-- Toast feedback -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
